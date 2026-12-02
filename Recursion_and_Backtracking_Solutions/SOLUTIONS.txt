@@ -1,0 +1,206 @@
+RECURSION AND BACKTRACKING - SOLUTIONS
+======================================
+
+This package answers the three Practice Problems (Problems 1-3) from the
+uploaded "Recursion and Backtracking" PDF. The programs are written in Python.
+
+FILES
+-----
+01_directory_size.py
+02_word_search_dream.py
+03_n_queens_optimized.py
+README.txt
+SOLUTIONS.txt
+
+Run a program:
+    python 01_directory_size.py
+    python 02_word_search_dream.py
+    python 03_n_queens_optimized.py
+
+
+SOLUTIONS TO ALL PRACTICE-PROBLEM SUBQUESTIONS
+==============================================
+
+PROBLEM 1: RECURSIVE DIRECTORY SIZE
+
+Given directory:
+project/
+  src/
+    main.java   100 KB
+    utils.java   50 KB
+  docs/
+    readme.txt   10 KB
+    guides/
+      setup.pdf 200 KB
+  config.xml     20 KB
+
+(a) Recursive structure:
+    directory_size(item):
+        if item is a file:
+            return its size                 [BASE CASE]
+        total = 0
+        for each child in directory:
+            total = total + directory_size(child)  [RECURSIVE CASE]
+        return total
+
+A file is a leaf: its size is returned directly. A directory is broken
+into smaller child items, and each child is processed recursively.
+
+(b) Trace (sizes in KB):
+    main.java = 100
+    utils.java = 50
+    src = 100 + 50 = 150
+
+    readme.txt = 10
+    setup.pdf = 200
+    guides = 200
+    docs = 10 + 200 = 210
+
+    config.xml = 20
+    project = src + docs + config.xml
+            = 150 + 210 + 20
+            = 380 KB
+
+Call-stack idea:
+    directory_size(project)
+      -> directory_size(src)
+           -> main.java returns 100
+           -> utils.java returns 50
+         src returns 150
+      -> directory_size(docs)
+           -> readme.txt returns 10
+           -> directory_size(guides)
+                -> setup.pdf returns 200
+              guides returns 200
+         docs returns 210
+      -> config.xml returns 20
+    project returns 380 KB
+
+(c) Time complexity: O(F + D), commonly written O(N), where F is the
+number of files and D is the number of directories. Every item is visited
+once. Space complexity is O(H), where H is maximum directory nesting depth,
+because of the recursion call stack.
+
+(d) Iterative solution: Yes. Use an explicit stack (or queue). Push the
+starting directory, repeatedly pop an item, add file sizes, and push child
+directories. Recursion uses the language call stack; iteration uses a
+stack maintained by the program. Both visit each item in O(F + D) time.
+The iterative version avoids deep language-recursion limits.
+
+(e) Symbolic-link cycle: A directory link may point to an ancestor and
+cause infinite recursion. Track visited directory identities (for example,
+device and inode on Unix-like systems), and do not visit an identity twice.
+Alternatively, do not follow symbolic links. The supplied Python example
+uses pathlib and does not deliberately follow symlink directories.
+
+
+PROBLEM 2: WORD SEARCH - DREAM
+
+Grid:
+    C A T S
+    O R E A
+    D E A M
+    E L L S
+
+Target: DREAM. Horizontal, vertical, and diagonal movement is allowed.
+A cell may be used only once in one word path.
+
+(a) Backtracking design:
+    State: current cell, next character index, visited cells, current path.
+    Choices: up to 8 neighboring cells.
+    Constraints: neighbor is inside grid, matches next character,
+                 and has not already been visited.
+    Goal: index reaches the length of "DREAM".
+    Make choice: mark cell visited and append it to path.
+    Recurse: search for next character.
+    Undo: remove cell from visited and path if that branch fails.
+
+(b)-(c) One successful path (row, column; zero-based):
+    D = (2, 0)
+    R = (1, 1)
+    E = (1, 2)
+    A = (0, 1)
+    M = (2, 2) is NOT adjacent to A at (0,1), so this is not valid.
+
+A valid path is:
+    D = (2, 0)
+    R = (1, 1)
+    E = (1, 2)
+    A = (2, 2)
+    M = (2, 3)
+
+Each consecutive pair is adjacent (diagonal or horizontal), and no cell
+is reused. The Python program searches the grid and prints a valid path.
+When a candidate neighbor is invalid or a recursive branch fails, the
+algorithm removes that cell from the path and visited set (backtracking).
+
+(d) Worst-case time complexity: O(N*M*8^(L-1)), where N*M is the number
+of possible starting cells, each next character can have at most 8
+neighbor choices, and L is word length. Because a cell cannot be reused,
+the actual branching factor decreases along a path. A common tighter
+upper-bound expression for a grid with no reuse is O(N*M*8*7^(L-2))
+for L >= 2. Space complexity is O(L) for recursion, path, and visited
+cells on one active search path.
+
+(e) To find ALL paths, do not stop after the first success. Store a copy
+of each completed path in a results list and continue exploring. The
+visited set and current path are still used; the results list stores all
+answers. The number of paths can be large.
+
+
+PROBLEM 3: N-QUEENS
+
+(a) For N = 8:
+    Brute force N^N = 8^8 = 16,777,216 placements if each row independently
+    chooses any of 8 columns.
+    With exactly one queen per row, the search space is 8! = 40,320
+    arrangements (one column choice per row, without column repetition).
+    Backtracking explores fewer than or equal to these arrangements because
+    it rejects column/diagonal conflicts as soon as they occur. The exact
+    number of partial states depends on the implementation and pruning;
+    the PDF does not provide an exact explored-node count, so it should not
+    be invented.
+
+(b) Optimized representation:
+    board[row] = column containing the queen in that row.
+    used_cols[col] records occupied columns.
+    diag1[row - col + N - 1] records one diagonal direction.
+    diag2[row + col] records the other diagonal direction.
+    A position is safe if all three markers are false and the square is
+    not forbidden. Mark before recursion; unmark after recursion.
+    This avoids scanning the whole board for every safety check, making
+    conflict checks O(1). The board representation uses O(N) space;
+    diagonal and column arrays also use O(N) space.
+
+(c) N = 4, first solution:
+    [1, 3, 0, 2]
+    Row 0 -> column 1
+    Row 1 -> column 3
+    Row 2 -> column 0
+    Row 3 -> column 2
+
+    The algorithm tries columns from left to right. It marks the chosen
+    column and both diagonals. If a later row has no safe column, it
+    removes the previous queen and clears its markers, then tries the
+    next column. It eventually reaches [1, 3, 0, 2].
+    The program prints all solutions by default; set find_all=False to
+    stop after the first solution.
+
+(d) To find only ONE solution, return True immediately when row == N.
+    Propagate that True through recursive calls and stop trying further
+    columns. The supplied function supports this with find_all=False.
+
+(e) Forbidden squares: pass a set of (row, column) positions. Skip a
+    position if it is in that set before placing a queen. This adds an
+    O(1)-average membership check when a set is used. Worst-case
+    exponential search remains; forbidden cells may reduce the explored
+    search space but do not improve the general worst-case bound.
+
+
+COMPLEXITY NOTE
+---------------
+The lecture PDF gives N-Queens time complexity as O(N!) and space
+complexity as O(N^2) for a board-based implementation, plus O(N) recursion
+stack. With the optimized 1D representation, the stored board/marker arrays
+use O(N) space, excluding the returned list of solutions. If all solutions
+are stored, output storage depends on the number of solutions.
